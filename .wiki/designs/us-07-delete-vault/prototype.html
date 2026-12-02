@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>US-07 Delete Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=DM+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0" rel="stylesheet">
+<style>
+/* Tokens copied from atlas-ui/src/app/globals.css */
+:root {
+  --background: hsl(228, 33%, 6%);
+  --background-light: hsl(220, 41%, 7%);
+  --background-light-2: hsl(229, 31%, 10%);
+  --background-light-3: hsl(226, 29%, 14%);
+  --background-light-4: hsl(226, 27%, 19%);
+  --text: hsl(0, 0%, 100%);
+  --text-muted: hsl(225, 17%, 73%);
+  --primary: hsl(259, 97%, 63%);
+  --secondary: hsl(43, 87%, 64%);
+  --surface: #0c111d;
+  --surface-raised: #121828;
+  --input-surface: #090d17;
+  --border: #1c2438;
+  --border-strong: #2a3349;
+  --muted: #8a93aa;
+  --focus-ring: #a78bfa;
+  --disabled-text: #626b84;
+  --success: #34d399;
+  --danger: #f87171;
+  /* New for this story: destructive button fill */
+  --danger-strong: #dc2626;
+  --danger-strong-hover: #b91c1c;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  background: var(--background); color: var(--text);
+  font-family: Manrope, system-ui, sans-serif; font-size: 16px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased; display: flex; overflow: hidden;
+}
+button, input { font: inherit; }
+.ms { font-family: 'Material Symbols Rounded'; font-size: 1.15rem; line-height: 1; font-weight: normal; font-style: normal; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; }
+
+/* Button: mirrors components/Button, plus the proposed `danger` variant */
+.btn { align-items: center; background: inherit; border: none; border-radius: .375rem; color: var(--text); cursor: pointer; display: flex; font-size: .85rem; gap: .375rem; padding: .375rem 1rem; outline: none; }
+.btn.has-icon { padding-left: .875rem; }
+.btn[data-variant=outline] { border: 1px solid var(--background-light-3); }
+.btn[data-variant=primary] { background: var(--primary); }
+.btn[data-variant=danger] { background: var(--danger-strong); font-weight: 600; }
+.btn[data-variant=danger]:hover:not(:disabled) { background: var(--danger-strong-hover); }
+.btn[data-size=large] { padding: .625rem 1.25rem; }
+.btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.btn:disabled { background: var(--background-light-3); color: var(--text-muted); cursor: not-allowed; }
+.btn[data-variant=outline]:disabled { background: transparent; }
+/* Proposed: disabled default (unfilled) buttons only dim, with no fill */
+.btn:not([data-variant]):disabled { background: transparent; color: var(--disabled-text); }
+.btn .sec { color: var(--secondary); }
+
+/* App shell */
+.sidebar { background: var(--background-light); display: flex; flex-direction: column; justify-content: space-between; height: 100vh; width: 20%; min-width: 16rem; padding: 0 1rem .625rem; }
+.sb-header { display: flex; align-items: center; justify-content: space-between; height: 3.75rem; gap: .5rem; }
+.logo { font-weight: 700; display: flex; align-items: center; gap: .35rem; }
+.logo i { width: 14px; height: 12px; border-radius: 3px; background: linear-gradient(90deg, var(--primary) 50%, var(--secondary) 50%); display: inline-block; }
+.button-row { display: flex; justify-content: space-between; align-items: center; padding-top: .5rem; }
+.sb-footer { display: flex; flex-direction: column; gap: 2rem; }
+.full { width: 100%; justify-content: left; gap: .625rem; }
+
+/* Vault switcher (replaces the native <select>) */
+.switcher { position: relative; }
+.switcher-trigger { max-width: 9.5rem; padding-right: .625rem; font-weight: 600; font-size: .9rem; }
+.switcher-trigger .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.switcher-trigger[data-empty] .label { color: var(--muted); font-weight: 400; }
+.switcher-trigger .chev { margin-left: auto; transition: transform .2s; }
+.switcher-trigger[aria-expanded=true] .chev { transform: rotate(180deg); }
+.menu { position: absolute; top: calc(100% + .25rem); left: 0; z-index: 10; min-width: 15rem; background: var(--background-light-2); border: 1px solid var(--background-light-3); border-radius: .375rem; padding: .25rem; display: none; flex-direction: column; box-shadow: 0 .75rem 2rem rgb(0 0 0 / 40%); }
+.menu.open { display: flex; }
+.menu-heading { color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: .375rem .75rem .25rem; }
+.vault-row { display: flex; align-items: center; border-radius: .375rem; }
+.vault-row:hover, .vault-row:focus-within { background: var(--background-light-3); }
+.vault-row .open { flex: 1; min-width: 0; white-space: nowrap; }
+.vault-row .open span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.vault-row .check { color: var(--primary); width: 1.15rem; }
+.vault-row .del { opacity: 0; padding: .375rem .5rem; color: var(--muted); }
+.vault-row:hover .del, .vault-row .del:focus-visible, .vault-row[data-active] .del { opacity: 1; }
+.vault-row .del:hover { color: var(--danger); }
+.menu hr { border: 0; border-top: 1px solid var(--background-light-3); margin: .25rem 0; }
+
+/* Header + workspace */
+.content { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100vh; }
+.header { display: flex; align-items: center; justify-content: space-between; height: 3.75rem; padding: 0 1rem; border-bottom: 1px solid var(--background-light-2); }
+.search { display: flex; align-items: center; gap: .5rem; width: 32rem; max-width: 60%; padding: .4rem .9rem; border-radius: .375rem; background: var(--background-light-2); color: var(--muted); font-size: .9rem; }
+.search[data-disabled] { opacity: .5; }
+.avatar { width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--primary); display: grid; place-items: center; font-size: .8rem; font-weight: 700; }
+.tabbar { display: flex; align-items: center; gap: 1rem; height: 2.4rem; padding: 0 1rem; border-bottom: 1px solid var(--background-light-2); font-size: .9rem; }
+.tab { display: flex; gap: .5rem; align-items: center; height: 100%; padding: 0 1rem; border-bottom: 2px solid var(--primary); }
+.workspace { flex: 1; overflow: auto; display: grid; place-items: center; padding: 1rem; }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 2rem; text-align: center; max-width: 30rem; }
+.empty img { width: 14rem; height: auto; }
+.empty h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: .5rem; line-height: 1.3; }
+.empty p { color: var(--text); }
+.empty .row { display: flex; gap: .75rem; }
+.vault-list { width: 100%; min-width: 22rem; border: 1px solid var(--border); border-radius: .875rem; background: var(--surface); padding: .375rem; display: flex; flex-direction: column; text-align: left; }
+.vault-list .btn { width: 100%; padding: .625rem .875rem; font-size: .9rem; }
+.vault-list .btn:hover { background: var(--background-light-3); }
+.vault-list .meta { margin-left: auto; color: var(--muted); font-size: .8rem; }
+
+/* Dialog: mirrors components/ui/ModalDialog + MigrationStep styles */
+dialog { width: min(28.5rem, calc(100vw - 2rem)); margin: auto; padding: 0; border: 1px solid var(--border); border-radius: 1.25rem; background: var(--surface); color: var(--text); box-shadow: 0 1.5rem 5rem rgb(0 0 0 / 55%); }
+dialog:focus-visible { outline: none; }
+dialog::backdrop { background: rgb(3 5 10 / 72%); }
+.card { padding: 2.125rem; }
+.danger-mark { display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: 1.125rem; border-radius: 50%; background: rgb(248 113 113 / 14%); color: var(--danger); }
+.danger-mark .ms { font-size: 1.5rem; }
+.title { font-size: 1.6rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.subtitle { margin: .5rem 0 0; color: var(--muted); line-height: 1.45; }
+.subtitle strong { color: var(--text); }
+.skeleton { display: inline-block; width: 11rem; height: .9rem; border-radius: .25rem; background: var(--background-light-3); vertical-align: middle; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .45; } }
+.field { margin-top: 1.25rem; }
+.field label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .375rem; }
+.field label strong { color: var(--text); font-weight: 700; }
+.field input { width: 100%; padding: .625rem .875rem; border-radius: .5rem; border: 1px solid var(--border-strong); background: var(--input-surface); color: var(--text); outline: none; }
+.field input:focus-visible { border-color: var(--focus-ring); box-shadow: 0 0 0 3px rgb(124 58 237 / 28%); }
+.field input:disabled { color: var(--disabled-text); }
+.alert { display: flex; align-items: flex-start; gap: .625rem; color: var(--danger); font-size: .9rem; line-height: 1.4; margin-top: 1.125rem; }
+.alert .ms { margin-top: 1px; }
+.linklike { background: none; border: 0; color: var(--focus-ring); cursor: pointer; text-decoration: underline; font-size: inherit; padding: 0; }
+.actions { display: flex; flex-direction: column; gap: .625rem; margin-top: 1.375rem; }
+.actions .btn { justify-content: center; width: 100%; }
+.spinner { width: 1rem; height: 1rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Toast: mirrors components/feedback/Toast */
+.toast { position: fixed; bottom: 1.75rem; left: 50%; transform: translateX(-50%); z-index: 20; display: none; align-items: flex-start; gap: .875rem; width: min(28.75rem, calc(100vw - 2rem)); padding: 1rem 1.125rem; border: 1px solid var(--border-strong); border-radius: .875rem; background: var(--surface-raised); box-shadow: 0 1rem 3rem rgb(0 0 0 / 45%); }
+.toast.show { display: flex; }
+.toast .marker { display: grid; place-items: center; flex: none; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--success); color: var(--background); }
+.toast[data-tone=info] .marker { background: var(--muted); }
+.toast .t { font-weight: 700; }
+.toast .m { color: var(--muted); font-size: .9rem; line-height: 1.4; margin-top: 2px; }
+.toast .x { margin-left: auto; background: none; border: 0; color: var(--muted); cursor: pointer; }
+
+/* Prototype-only controls, not part of the design */
+.proto { position: fixed; right: 1rem; top: 4.5rem; z-index: 30; width: 15rem; padding: .75rem; border: 1px dashed var(--border-strong); border-radius: .75rem; background: rgb(12 17 29 / 92%); font-size: .78rem; color: var(--muted); }
+.proto b { color: var(--text); display: block; margin-bottom: .375rem; }
+.proto label { display: flex; gap: .4rem; align-items: center; margin: .2rem 0; cursor: pointer; }
+.proto .r { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .5rem; }
+.proto button { font-size: .72rem; padding: .2rem .45rem; border-radius: .3rem; border: 1px solid var(--border-strong); background: var(--background-light-2); color: var(--text); cursor: pointer; }
+body.shot .proto { display: none; }
+@media (prefers-reduced-motion: reduce) { .spinner, .skeleton { animation: none; } .switcher-trigger .chev { transition: none; } }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div>
+    <div class="sb-header">
+      <span class="logo"><i></i>Atlas</span>
+      <div class="switcher">
+        <button class="btn switcher-trigger" id="switcherTrigger" aria-haspopup="menu" aria-expanded="false" aria-controls="switcherMenu">
+          <span class="label" id="switcherLabel"></span><span class="ms chev" aria-hidden="true">keyboard_arrow_down</span>
+        </button>
+        <div class="menu" id="switcherMenu" role="menu" aria-label="Vaults"></div>
+      </div>
+    </div>
+    <div class="button-row">
+      <button class="btn has-icon" data-variant="primary" id="newBtn"><span class="ms" aria-hidden="true">add</span><span>New</span></button>
+      <button class="btn" aria-label="Settings"><span class="ms" aria-hidden="true">settings</span></button>
+    </div>
+  </div>
+  <div class="sb-footer">
+    <div>
+      <button class="btn has-icon full"><span class="ms" aria-hidden="true">upload</span><span>Import</span></button>
+      <button class="btn has-icon full" id="exportBtn"><span class="ms" aria-hidden="true">share_windows</span><span>Export vault</span></button>
+    </div>
+    <button class="btn has-icon full"><span class="ms" aria-hidden="true">settings</span><span>Settings</span></button>
+  </div>
+</aside>
+
+<div class="content">
+  <header class="header">
+    <div class="search" id="search"><span class="ms" aria-hidden="true">search</span><span id="searchText">Search this vault...</span></div>
+    <div class="avatar">JO</div>
+  </header>
+  <div class="tabbar" id="tabbar"><span class="tab"><span class="ms" aria-hidden="true">description</span>New tab</span></div>
+  <main class="workspace" id="workspace"></main>
+</div>
+
+<dialog id="deleteDialog" aria-labelledby="dlgTitle" aria-describedby="dlgBody">
+  <div class="card">
+    <div class="danger-mark" aria-hidden="true"><span class="ms">delete_forever</span></div>
+    <h2 class="title" id="dlgTitle"></h2>
+    <p class="subtitle" id="dlgBody" aria-live="polite"></p>
+    <div class="field" id="confirmField" hidden>
+      <label for="confirmInput">Type <strong id="confirmName"></strong> to confirm</label>
+      <input id="confirmInput" autocomplete="off" spellcheck="false">
+    </div>
+    <p class="alert" id="dlgError" role="alert" hidden><span class="ms" aria-hidden="true">error</span><span id="dlgErrorText"></span></p>
+    <div class="actions">
+      <button class="btn" data-variant="danger" data-size="large" id="confirmBtn"></button>
+      <button class="btn" data-variant="outline" data-size="large" id="cancelBtn">Cancel</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status">
+  <span class="marker"><span class="ms" style="font-size:.875rem" aria-hidden="true" id="toastIcon">check</span></span>
+  <div><p class="t" id="toastTitle"></p><p class="m" id="toastMsg"></p></div>
+  <button class="x" aria-label="Dismiss" onclick="hideToast()"><span class="ms" style="font-size:1rem" aria-hidden="true">close</span></button>
+</div>
+
+<div class="proto" aria-label="Prototype controls">
+  <b>Prototype controls</b>
+  <label><input type="checkbox" id="failDelete"> Deletion fails</label>
+  <label><input type="checkbox" id="failCount"> Count fails to load</label>
+  <label><input type="checkbox" id="slow" checked> Slow network (1.5s)</label>
+  <div class="r">
+    <button onclick="reset(3)">Reset: 3 vaults</button>
+    <button onclick="reset(1)">Reset: 1 vault</button>
+    <button onclick="simulateStale()">Open vault deleted in another tab</button>
+  </div>
+</div>
+
+<script>
+const SEED = [
+  { id: 'v1', name: 'Personal', notes: 12, canvases: 3 },
+  { id: 'v2', name: 'Thesis research', notes: 1, canvases: 0 },
+  { id: 'v3', name: 'Scratch', notes: 0, canvases: 0 }
+];
+let vaults = [], activeId = null, target = null, phase = 'idle', toastTimer;
+const $ = (id) => document.getElementById(id);
+const delay = () => new Promise((r) => setTimeout(r, $('slow').checked ? 1500 : 250));
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+function reset(n) {
+  vaults = SEED.slice(0, n).map((v) => ({ ...v }));
+  activeId = vaults[0].id;
+  closeDialog(); hideToast(); render();
+}
+
+function active() { return vaults.find((v) => v.id === activeId) || null; }
+
+function render() {
+  const a = active();
+  $('switcherLabel').textContent = a ? a.name : 'Select a vault';
+  $('switcherTrigger').toggleAttribute('data-empty', !a);
+  $('newBtn').disabled = !a;
+  $('exportBtn').disabled = !a;
+  $('search').toggleAttribute('data-disabled', !a);
+  $('searchText').textContent = a ? 'Search this vault...' : 'Open a vault to search';
+  $('tabbar').style.visibility = a ? 'visible' : 'hidden';
+  renderMenu(); renderWorkspace();
+}
+
+function renderMenu() {
+  const rows = vaults.map((v) => `
+    <div class="vault-row" ${v.id === activeId ? 'data-active' : ''}>
+      <button class="btn open" role="menuitemradio" aria-checked="${v.id === activeId}" onclick="openVault('${v.id}')">
+        <span class="ms check" aria-hidden="true">${v.id === activeId ? 'check' : ''}</span><span>${esc(v.name)}</span>
+      </button>
+      <button class="btn del" role="menuitem" aria-label="Delete vault ${esc(v.name)}" title="Delete vault" onclick="askDelete('${v.id}')">
+        <span class="ms" aria-hidden="true">delete</span>
+      </button>
+    </div>`).join('');
+  $('switcherMenu').innerHTML = `
+    <div class="menu-heading">Vaults</div>
+    ${rows || '<p class="menu-heading" style="text-transform:none;letter-spacing:0;font-weight:400">No vaults yet</p>'}
+    <hr>
+    <button class="btn has-icon" role="menuitem" onclick="createVault()"><span class="ms" aria-hidden="true">add</span><span>New vault</span></button>`;
+}
+
+function renderWorkspace() {
+  const a = active();
+  let html;
+  if (a) {
+    html = `<div class="empty"><img src="../../../atlas-ui/public/empty-state.png" alt="">
+      <div><h1>${a.notes + a.canvases ? esc(a.name) : 'This vault is empty'}</h1>
+      <p>${a.notes + a.canvases ? `${plural(a.notes, 'note', 'notes')} · ${plural(a.canvases, 'canvas', 'canvases')} (file tree not part of this design)` : 'Create your first note or canvas to start organising your ideas'}</p></div></div>`;
+  } else if (vaults.length === 0) {
+    html = `<div class="empty"><img src="../../../atlas-ui/public/empty-state.png" alt="">
+      <div><h1>You don't have any vaults</h1><p>Create a vault to start capturing notes and canvases. Use separate vaults to keep different areas of work apart.</p></div>
+      <div class="row"><button class="btn has-icon" data-variant="primary" data-size="large" onclick="createVault()"><span class="ms" aria-hidden="true">add</span><span>Create vault</span></button></div></div>`;
+  } else {
+    html = `<div class="empty"><img src="../../../atlas-ui/public/empty-state.png" alt="">
+      <div><h1>No vault open</h1><p>Open one of your vaults to keep working, or create a new one.</p></div>
+      <nav class="vault-list" aria-label="Your vaults">${vaults.map((v) => `
+        <button class="btn has-icon" onclick="openVault('${v.id}')"><span class="ms" aria-hidden="true">inventory_2</span><span>${esc(v.name)}</span>
+        <span class="meta">${plural(v.notes, 'note', 'notes')} · ${plural(v.canvases, 'canvas', 'canvases')}</span></button>`).join('')}</nav>
+      <div class="row"><button class="btn has-icon" data-variant="outline" data-size="large" onclick="createVault()"><span class="ms sec" aria-hidden="true">add</span><span>Create vault</span></button></div></div>`;
+  }
+  $('workspace').innerHTML = html;
+}
+
+function toggleMenu(force) {
+  const open = force ?? !$('switcherMenu').classList.contains('open');
+  $('switcherMenu').classList.toggle('open', open);
+  $('switcherTrigger').setAttribute('aria-expanded', open);
+}
+$('switcherTrigger').onclick = () => toggleMenu();
+document.addEventListener('click', (e) => { if (!e.target.closest('.switcher')) toggleMenu(false); });
+
+function openVault(id) { activeId = id; toggleMenu(false); render(); }
+function createVault() {
+  const name = `New Vault${vaults.some((v) => v.name === 'New Vault') ? ' ' + (vaults.length + 1) : ''}`;
+  const v = { id: 'v' + Date.now(), name, notes: 0, canvases: 0 };
+  vaults.push(v); openVault(v.id);
+}
+
+/* Delete flow */
+async function askDelete(id) {
+  toggleMenu(false);
+  target = vaults.find((v) => v.id === id);
+  phase = 'counting'; renderDialog();
+  $('deleteDialog').showModal();
+  $('cancelBtn').focus();
+  await delay();
+  if (phase !== 'counting') return;
+  phase = $('failCount').checked ? 'countError' : 'ready';
+  renderDialog();
+  if (phase === 'ready' && needsTyped()) $('confirmInput').focus();
+}
+
+function needsTyped() { return target && target.notes + target.canvases > 0; }
+
+function renderDialog() {
+  const t = target, busy = phase === 'deleting';
+  $('dlgTitle').textContent = `Delete “${t.name}”?`;
+  let body;
+  if (phase === 'counting') body = `<span class="skeleton" aria-hidden="true"></span><span class="sr" style="position:absolute;left:-9999px">Counting what’s in this vault…</span>`;
+  else if (phase === 'countError') body = `We couldn’t check what’s in this vault, so it can’t be deleted yet. <button class="linklike" onclick="askDelete('${t.id}')">Try again</button>`;
+  else if (t.notes + t.canvases === 0) body = `This vault has no notes or canvases. Deleting it can’t be undone.`;
+  else body = `This permanently deletes <strong>${plural(t.notes, 'note', 'notes')}</strong> and <strong>${plural(t.canvases, 'canvas', 'canvases')}</strong>, along with their folders and links. This can’t be undone.`;
+  $('dlgBody').innerHTML = body;
+
+  const showField = needsTyped() && (phase === 'ready' || phase === 'deleting' || phase === 'error');
+  $('confirmField').hidden = !showField;
+  $('confirmName').textContent = t.name;
+  $('confirmInput').disabled = busy;
+  if (phase === 'counting') $('confirmInput').value = '';
+
+  $('dlgError').hidden = phase !== 'error';
+  $('dlgErrorText').textContent = 'We couldn’t delete this vault. Nothing was removed. Check your connection and try again.';
+
+  const typedOk = !needsTyped() || $('confirmInput').value.trim() === t.name;
+  $('confirmBtn').disabled = busy || phase === 'counting' || phase === 'countError' || !typedOk;
+  $('confirmBtn').innerHTML = busy ? '<span class="spinner" aria-hidden="true"></span><span>Deleting…</span>' : '<span>Delete vault</span>';
+  $('cancelBtn').disabled = busy;
+  $('deleteDialog').setAttribute('aria-busy', busy);
+}
+
+$('confirmInput').oninput = () => { if (phase === 'error') phase = 'ready'; renderDialog(); };
+$('cancelBtn').onclick = closeDialog;
+$('deleteDialog').addEventListener('cancel', (e) => { if (phase === 'deleting') e.preventDefault(); else { e.preventDefault(); closeDialog(); } });
+$('deleteDialog').addEventListener('click', (e) => { if (e.target === e.currentTarget && phase !== 'deleting') closeDialog(); });
+$('confirmInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !$('confirmBtn').disabled) $('confirmBtn').click(); });
+
+$('confirmBtn').onclick = async () => {
+  phase = 'deleting'; renderDialog();
+  await delay();
+  if ($('failDelete').checked) { phase = 'error'; renderDialog(); $('confirmBtn').focus(); return; }
+  const wasActive = target.id === activeId, name = target.name;
+  vaults = vaults.filter((v) => v.id !== target.id);
+  if (wasActive) activeId = null;
+  closeDialog(); render();
+  showToast('Vault deleted', `“${name}” and everything in it was permanently deleted.`);
+};
+
+function closeDialog() {
+  const wasOpen = $('deleteDialog').open;
+  if (wasOpen) $('deleteDialog').close();
+  phase = 'idle';
+  if (wasOpen) $('switcherTrigger').focus();
+}
+
+function simulateStale() {
+  if (!active()) return;
+  const name = active().name;
+  vaults = vaults.filter((v) => v.id !== activeId); activeId = null; render();
+  showToast('Vault not found', `“${name}” no longer exists. It may have been deleted on another device or tab.`, 'info');
+}
+
+function showToast(title, msg, tone = 'success') {
+  $('toastTitle').textContent = title; $('toastMsg').textContent = msg;
+  $('toast').dataset.tone = tone; $('toastIcon').textContent = tone === 'info' ? 'info' : 'check';
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 6000);
+}
+function hideToast() { $('toast').classList.remove('show'); }
+
+/* Static states for screenshots: prototype.html?state=<state> */
+async function applyHash() {
+  const s = new URLSearchParams(location.search).get('state');
+  if (!s) return;
+  document.body.classList.add('shot');
+  $('slow').checked = false;
+  const show = (p, v, typed = '') => { target = vaults.find((x) => x.id === v); phase = p; $('confirmInput').value = typed; renderDialog(); if (!$('deleteDialog').open) $('deleteDialog').showModal(); };
+  switch (s) {
+    case 'switcher': toggleMenu(true); break;
+    case 'counting': show('counting', 'v1'); break;
+    case 'confirm': show('ready', 'v1'); $('confirmInput').focus(); break;
+    case 'confirm-typed': show('ready', 'v1', 'Personal'); $('confirmBtn').focus(); break;
+    case 'confirm-empty': show('ready', 'v3'); break;
+    case 'deleting': show('deleting', 'v1', 'Personal'); break;
+    case 'error': show('error', 'v1', 'Personal'); break;
+    case 'count-error': show('countError', 'v1'); break;
+    case 'deleted-other': vaults = vaults.filter((v) => v.id !== 'v2'); render(); showToast('Vault deleted', '“Thesis research” and everything in it was permanently deleted.'); clearTimeout(toastTimer); break;
+    case 'empty-others': vaults = vaults.filter((v) => v.id !== 'v1'); activeId = null; render(); showToast('Vault deleted', '“Personal” and everything in it was permanently deleted.'); clearTimeout(toastTimer); break;
+    case 'empty-zero': vaults = []; activeId = null; render(); break;
+    case 'stale': vaults = vaults.filter((v) => v.id !== 'v1'); activeId = null; render(); showToast('Vault not found', '“Personal” no longer exists. It may have been deleted on another device or tab.', 'info'); clearTimeout(toastTimer); break;
+  }
+}
+
+reset(3);
+applyHash();
+</script>
+</body>
+</html>
