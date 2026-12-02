@@ -151,7 +151,7 @@
   1. **Given** a user selects "Delete Vault," **when** the confirmation dialogue appears, **then** it states how many notes/canvases will be permanently lost.
   2. **Given** the confirmation dialogue, **when** the user confirms, **then** the vault and all its contents are permanently deleted.
   3. **Given** the confirmation dialogue, **when** the user cancels, **then** no action is taken.
-  4. **Given** a user deletes their only remaining vault, **when** the deletion completes, **then** they see a zero-vault empty state prompting creation of a new one.
+  4. **Given** a user deletes their only remaining vault, or the vault they currently have open, **when** the deletion completes, **then** no vault is selected and they see an empty state: if no vaults remain, it prompts creation of a new one; otherwise it offers to open an existing vault or create a new one.
 - **Dependencies:** US-05
 - **Priority:** Must
 - **Estimated Effort:** S
