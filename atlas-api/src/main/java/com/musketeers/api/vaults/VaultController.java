@@ -2,13 +2,18 @@ package com.musketeers.api.vaults;
 
 import com.musketeers.api.middleware.ApiProblemDetail;
 import com.musketeers.dto.migration.MigrationRequest;
+import com.musketeers.dto.vault.VaultContentCountsResponse;
 import com.musketeers.service.migration.MigrationService;
+import com.musketeers.service.vault.VaultService;
 import io.quarkus.security.Authenticated;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -29,11 +34,70 @@ import java.util.UUID;
 @Tag(name = "Vaults", description = "Operations on the signed-in user's vaults")
 public class VaultController {
     private final MigrationService migrationService;
+    private final VaultService vaultService;
     private final JsonWebToken jwt;
 
-    public VaultController(MigrationService migrationService, JsonWebToken jwt) {
+    public VaultController(MigrationService migrationService, VaultService vaultService, JsonWebToken jwt) {
         this.migrationService = migrationService;
+        this.vaultService = vaultService;
         this.jwt = jwt;
+    }
+
+    @GET
+    @Path("/{vaultId}/content-counts")
+    @Operation(
+            summary = "Count the notes and canvases in a vault",
+            description = "Returns how many notes and canvases the vault holds, at any depth, so the user can see what "
+                    + "deleting it would remove. Folders are not counted. The vault must belong to the signed-in user, "
+                    + "who must have verified their email address."
+    )
+    @APIResponses({
+            @APIResponse(
+                    responseCode = "200", description = "The counts",
+                    content = @Content(schema = @Schema(implementation = VaultContentCountsResponse.class))
+            ),
+            @APIResponse(responseCode = "401", description = "Missing or invalid access token"),
+            @APIResponse(
+                    responseCode = "403", description = "The email address has not been verified yet",
+                    content = @Content(schema = @Schema(implementation = ApiProblemDetail.class))
+            ),
+            @APIResponse(
+                    responseCode = "404",
+                    description = "The vault does not exist or belongs to another user, or the account no longer "
+                            + "exists",
+                    content = @Content(schema = @Schema(implementation = ApiProblemDetail.class))
+            )
+    })
+    public VaultContentCountsResponse getContentCounts(@PathParam("vaultId") UUID vaultId) {
+        return vaultService.getContentCounts(currentUserId(), vaultId);
+    }
+
+    @DELETE
+    @Path("/{vaultId}")
+    @Operation(
+            summary = "Permanently delete a vault",
+            description = "Deletes the vault with all its folders, notes, canvases and links in one transaction, so "
+                    + "either everything is removed or nothing is. If it was the user's last opened vault, that is "
+                    + "cleared too. There is no undo. The vault must belong to the signed-in user, who must have "
+                    + "verified their email address."
+    )
+    @APIResponses({
+            @APIResponse(responseCode = "204", description = "The vault and everything in it were deleted"),
+            @APIResponse(responseCode = "401", description = "Missing or invalid access token"),
+            @APIResponse(
+                    responseCode = "403", description = "The email address has not been verified yet. Nothing was "
+                            + "deleted",
+                    content = @Content(schema = @Schema(implementation = ApiProblemDetail.class))
+            ),
+            @APIResponse(
+                    responseCode = "404",
+                    description = "The vault does not exist or belongs to another user, or the account no longer "
+                            + "exists. Nothing was deleted",
+                    content = @Content(schema = @Schema(implementation = ApiProblemDetail.class))
+            )
+    })
+    public void deleteVault(@PathParam("vaultId") UUID vaultId) {
+        vaultService.deleteVault(currentUserId(), vaultId);
     }
 
     @POST
@@ -66,9 +130,12 @@ public class VaultController {
             )
     })
     public Response migrate(@NotNull(message = "Request body is required") @Valid MigrationRequest request) {
-        UUID userId = UUID.fromString(jwt.getSubject());
-        migrationService.migrate(userId, request);
+        migrationService.migrate(currentUserId(), request);
 
         return Response.status(Response.Status.CREATED).build();
+    }
+
+    private UUID currentUserId() {
+        return UUID.fromString(jwt.getSubject());
     }
 }
